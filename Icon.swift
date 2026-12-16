@@ -52,9 +52,9 @@ wave(0,580,.init(x:320,y:670),.init(x:568,y:165),.init(x:1030,y:270),[0xffaffc,0
 wave(0,398,.init(x:355,y:120),.init(x:710,y:480),.init(x:1040,y:440),[0x57dfff,0x3e52ff,0x190888],-86)
 wave(0,320,.init(x:356,y:398),.init(x:425,y:28),.init(x:1030,y:140),[0x9178ff,0x4c1ae4,0x180867],-60)
 
-glow(342,745,350,0xff7cd9,0.75)
-glow(342,745,246,0xffbc62,0.86)
-glow(342,745,147,0xfff6b7,1)
+glow(240,681,350,0xff7cd9,0.75)
+glow(240,681,246,0xffbc62,0.86)
+glow(240,681,147,0xfff6b7,1)
 func star(_ x:CGFloat,_ y:CGFloat,_ r:CGFloat) {
     shadow(r*0.42,0,.white) {
         let path = NSBezierPath()
@@ -74,30 +74,61 @@ func star(_ x:CGFloat,_ y:CGFloat,_ r:CGFloat) {
         path.stroke()
     }
 }
-star(210,684,45)
-star(470,827,64)
-star(270,546,27)
-star(237,834,22)
-
-// The arrow floats above the waves, to the right of the wand.
-shadow(24,-12,color(0x1432c5).withAlphaComponent(0.6)) {
-    let arrow = NSBezierPath()
-    arrow.move(to:.init(x:735,y:811))
-    arrow.line(to:.init(x:735,y:568))
-    arrow.move(to:.init(x:626,y:657))
-    arrow.line(to:.init(x:735,y:548))
-    arrow.line(to:.init(x:844,y:657))
-    arrow.lineWidth = 62
-    arrow.lineCapStyle = .round
-    arrow.lineJoinStyle = .round
-    NSColor.white.setStroke()
-    arrow.stroke()
+// Chrome rabbit ears and a warm enamel cabinet.
+func aerial(_ x: CGFloat, _ y: CGFloat) {
+    let wire = NSBezierPath()
+    wire.move(to: .init(x:626,y:680))
+    wire.line(to: .init(x:x,y:y))
+    wire.lineCapStyle = .round
+    wire.lineWidth = 20
+    color(0x232350).setStroke()
+    wire.stroke()
+    wire.lineWidth = 9
+    color(0xedf7ff).setStroke()
+    wire.stroke()
+    _ = panel(x-15,y-15,30,30,15,[0xffffff,0x8790aa])
 }
+aerial(498,838)
+aerial(769,857)
+_ = panel(559,643,135,81,40,[0x51516d,0x12112b])
+for x: CGFloat in [420,765] {
+    _ = panel(x,273,72,94,24,[0x130e28,0x38233d])
+}
+shadow(32,-20,color(0x110945).withAlphaComponent(0.65)) {
+    _ = panel(333,313,553,383,67,[0xffefd1,0xe58b51,0x8f4228])
+}
+_ = panel(338,331,543,358,62,[0xffebc9,0xffbe80,0xf79a58])
+_ = panel(357,352,400,318,66,[0x743e37,0xffddac])
+_ = panel(364,362,386,300,60,[0x272032,0x181734,0x454159])
+let tube = NSBezierPath(roundedRect:.init(x:382,y:380,width:350,height:264),xRadius:86,yRadius:74)
+gradient([0x102866,0x1375ca,0x1acbfa,0x164196]).draw(in:tube,angle:-90)
+NSGraphicsContext.saveGraphicsState()
+tube.addClip()
+glow(552,513,182,0x83ffff,0.85)
+for y in stride(from:384,to:644,by:11) {
+    NSColor.white.withAlphaComponent(0.12).setFill()
+    NSRect(x:380,y:y,width:357,height:3).fill()
+}
+let shine = NSBezierPath(ovalIn:.init(x:348,y:548,width:397,height:160))
+NSGradient(colors:[NSColor.white.withAlphaComponent(0.45),NSColor.white.withAlphaComponent(0.03)])!.draw(in:shine,angle:-90)
+NSGraphicsContext.restoreGraphicsState()
+for y: CGFloat in [603,510] {
+    _ = panel(770,y-41,82,82,41,[0x723322,0xffedb5])
+    _ = panel(776,y-34,70,70,35,[0x574652,0x211d30])
+    _ = panel(806,y-3,10,30,5,[0xffffff,0xffddaa])
+}
+for y in stride(from:374,to:456,by:18) {
+    _ = panel(779,CGFloat(y),65,9,4,[0x612c28,0xaf5a37])
+}
+star(148,535,30)
+star(363,806,60)
+star(202,430,20)
+star(175,795,22)
 
 // Local y runs along the wand, toward its luminous cap.
 let transform = NSAffineTransform()
-transform.translateX(by:347,yBy:735)
-transform.rotate(byDegrees:34)
+transform.translateX(by:239,yBy:672)
+transform.rotate(byDegrees:29)
 transform.concat()
 let handle = NSBezierPath(roundedRect:NSRect(x:-83,y:-1010,width:166,height:1044),xRadius:79,yRadius:35)
 shadow(30,-16,color(0x08002d).withAlphaComponent(0.7)) {
@@ -117,21 +148,6 @@ gradient([0xffffff,0xfffafc,0xe4efff]).draw(in:cap,angle:-90)
 NSColor.white.setStroke()
 cap.lineWidth=4
 cap.stroke()
-let upright = NSAffineTransform()
-upright.translateX(by:0,yBy:-449)
-upright.rotate(byDegrees:-34)
-upright.translateX(by:0,yBy:449)
-upright.concat()
-let play = NSBezierPath()
-play.move(to:.init(x:-29,y:-405))
-play.line(to:.init(x:44,y:-449))
-play.line(to:.init(x:-29,y:-493))
-play.close()
-play.lineJoinStyle = .round
-play.lineWidth=13
-color(0xe1faff).set()
-play.fill()
-play.stroke()
 NSGraphicsContext.restoreGraphicsState()
 tile.lineWidth=3
 NSColor.white.withAlphaComponent(0.28).setStroke()

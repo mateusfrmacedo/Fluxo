@@ -1,3 +1,5 @@
+<img src="Fluxo-icon.png" width="128" alt="Ícone do Fluxo">
+
 # Fluxo
 
 Baixe vídeos e playlists ou salve apenas o áudio. Aplicativo nativo em SwiftUI para **macOS 14 ou posterior em Macs com chip Apple**.

@@ -155,38 +155,68 @@ struct SlidingChoice: View {
     @GestureState private var drag: CGFloat?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @ViewBuilder var lens: some View {
-        if #available(macOS 26, *) {
-            Capsule().fill(.blue.opacity(0.68)).glassEffect(.regular.tint(.blue).interactive(), in:.capsule)
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorScheme) private var colorScheme
+
+    @ViewBuilder private var lens: some View {
+        if reduceTransparency {
+            Capsule().fill(Color(nsColor: .controlBackgroundColor))
+        } else if #available(macOS 26, *) {
+            Capsule().fill(.clear).glassEffect(.clear.tint(.cyan.opacity(0.12)), in: .capsule)
         } else {
-            Capsule().fill(.blue.gradient).overlay(Capsule().strokeBorder(.white.opacity(0.35)))
+            Capsule().fill(.ultraThinMaterial)
         }
     }
 
     var body: some View {
         GeometryReader { proxy in
             let width = proxy.size.width / 2
-            let progress = drag ?? (value ? CGFloat(1) : 0)
-            ZStack(alignment:.leading) {
-                Capsule().fill(.thinMaterial)
-                lens.frame(width:width-6,height:36)
-                    .scaleEffect(x: drag == nil ? 1 : 1.025, y:drag == nil ? 1 : 1.08)
-                    .offset(x:3 + width * progress)
-                    .animation(reduceMotion || drag != nil ? nil : .spring(duration:0.32,bounce:0.22), value:progress)
-                HStack(spacing:0) {
-                    ForEach([false,true],id:\.self) { item in
-                            Label(item ? second : first,systemImage:item ? secondIcon : firstIcon)
-                                .font(.system(size:14,weight:.semibold))
-                                .foregroundStyle((progress > 0.5) == item ? Color.white : Color.primary)
-                                .frame(width:width,height:42).contentShape(Rectangle())
+            let resting: CGFloat = value ? 1 : 0
+            let progress = drag ?? resting
+            let motion: Animation? = reduceMotion || drag != nil ? nil : .smooth(duration: 0.23)
+            ZStack(alignment: .leading) {
+                Capsule().fill(.primary.opacity(0.065))
+                    .overlay(Capsule().strokeBorder(.primary.opacity(0.055)))
+                lens
+                    .overlay(Capsule().fill(LinearGradient(
+                        colors: [.white.opacity(0.34), .clear, .cyan.opacity(0.09)],
+                        startPoint: .top, endPoint: .bottom)))
+                    .overlay(Capsule().strokeBorder(LinearGradient(
+                        colors: [.white.opacity(0.9), .cyan.opacity(0.25), .white.opacity(0.52)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing)))
+                    .frame(width: width - 6, height: 36)
+                    .shadow(color: .black.opacity(0.14), radius: 3, y: 1.5)
+                    .offset(x: 3 + width * progress)
+                    .animation(motion, value: progress)
+                    .allowsHitTesting(false)
+                HStack(spacing: 0) {
+                    ForEach([false, true], id: \.self) { item in
+                        Label(item ? second : first, systemImage: item ? secondIcon : firstIcon)
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle((progress > 0.5) == item
+                                ? (colorScheme == .dark ? Color.cyan : Color(red: 0, green: 0.27, blue: 0.62))
+                                : Color.primary.opacity(0.75))
+                            .animation(motion, value: progress > 0.5)
+                            .frame(width: width, height: 42)
                     }
                 }
-            }.contentShape(Capsule())
-             .gesture(DragGesture(minimumDistance:0).updating($drag) { gesture,state,_ in
-                 state = min(1,max(0,gesture.location.x / width - 0.5))
-             }.onEnded { gesture in
-                 value = gesture.location.x >= width
-             })
+            }
+            .contentShape(Capsule())
+            .gesture(DragGesture(minimumDistance: 0)
+                .updating($drag) { gesture, state, transaction in
+                    // Don't move on press. Keep the original grab point during a drag.
+                    guard state != nil || abs(gesture.translation.width) >= 4 else { return }
+                    transaction.disablesAnimations = true
+                    state = min(1, max(0, resting + gesture.translation.width / width))
+                }
+                .onEnded { gesture in
+                    let dx = gesture.translation.width
+                    if abs(dx) < 4 || (gesture.startLocation.x >= width) != value {
+                        value = gesture.location.x >= width
+                    } else {
+                        value = resting + dx / width >= 0.5
+                    }
+                })
         }.frame(height:42)
             .accessibilityElement(children:.ignore)
             .accessibilityLabel(name)

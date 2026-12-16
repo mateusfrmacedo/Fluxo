@@ -59,3 +59,7 @@ nav{gap:12px;font-size:13px}
 nav a[href$="#instalar"]{display:none}
 small{font-size:13px}
 }
+
+.preferences{border-top:1px solid var(--line)}
+.preferences h2{margin-bottom:16px}
+kbd{display:inline-block;padding:0 7px;border:1px solid var(--line);border-radius:6px;background:#f7f3ed}

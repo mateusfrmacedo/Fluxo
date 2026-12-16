@@ -7,11 +7,13 @@ struct Fluxo: App {
         Window("Fluxo", id: "main") {
             ContentView()
         }.windowResizability(.contentSize)
-        Settings { LanguageSettings() }
+        Settings { FluxoSettings() }
     }
 }
 
 struct Options {
+    static let audioFormats = ["MP3","M4A","WAV","FLAC","Opus"]
+    static let videoFormats = ["MP4","MOV","MKV","WebM","AVI"]
     var link = ""
     var audio = false
     var videoFormat = "MP4"
@@ -157,7 +159,7 @@ final class Transfer: ObservableObject {
             count += 1
             let path = URL(fileURLWithPath: String(line.dropFirst(5)))
             file = path
-            if FileManager.default.fileExists(atPath: path.path) {
+            if UserDefaults.standard.object(forKey:"saveHistory") as? Bool != false, FileManager.default.fileExists(atPath: path.path) {
                 history = [Download(file: path, date: Date())] + history.filter { $0.file != path }
             }
         } else if line.hasPrefix("ERROR:") {
@@ -169,6 +171,10 @@ final class Transfer: ObservableObject {
 
 struct ContentView: View {
     @AppStorage("appLanguage") private var language = "system"
+    @AppStorage("defaultFolder") private var folder = ""
+    @AppStorage("defaultVideo") private var video = "MP4"
+    @AppStorage("defaultAudio") private var audio = "MP3"
+    @AppStorage("automaticPreview") private var automatic = true
     @State private var options = Options()
     @StateObject private var preview = PreviewLoader()
     @StateObject private var transfer = Transfer()
@@ -185,11 +191,17 @@ struct ContentView: View {
                 }.buttonBorderShape(.circle).help(tr("Configurações"))
                     .accessibilityLabel(tr("Configurações"))
             }
-            if showingHistory {
-                historyPane
-            } else {
-                downloadPane
-            }
+            // Let the form size the window even when the history is visible.
+            downloadPane
+                .opacity(showingHistory ? 0 : 1)
+                .disabled(showingHistory)
+                .allowsHitTesting(!showingHistory)
+                .accessibilityHidden(showingHistory)
+                .overlay {
+                    if showingHistory {
+                        VStack(spacing: 16) { historyPane }
+                    }
+                }
         }.padding(26).frame(width: 510).background(Color(nsColor: .windowBackgroundColor))
             .disabled(transfer.failure != nil)
             .accessibilityHidden(transfer.failure != nil)
@@ -208,13 +220,23 @@ struct ContentView: View {
             }
             .glassControls()
             .environment(\.locale, Locale(identifier: language == "system" ? Locale.current.identifier : language))
+            .onChange(of: folder, initial:true) {
+                options.folder = folder.isEmpty ? Options().folder : URL(fileURLWithPath:folder)
+            }
+            .onChange(of: video, initial:true) { options.videoFormat = video }
+            .onChange(of: audio, initial:true) { options.audioFormat = audio }
+            .onChange(of: automatic) {
+                if automatic && !transfer.running { preview.load(options) }
+                else { preview.stop(); preview.info = nil; preview.failed = false }
+            }
             .onChange(of: language) {
                 if !transfer.running { transfer.message = "" }
             }
             .onChange(of: options.address + (options.playlist ? "#playlist" : "#single")) {
                 options.height = 0
                 transfer.message = ""
-                preview.load(options)
+                if automatic { preview.load(options) }
+                else { preview.stop(); preview.info = nil; preview.failed = false }
             }
             .onDisappear { preview.stop(); transfer.cancel() }
     }
@@ -252,15 +274,20 @@ struct ContentView: View {
                         Button(tr("Tentar de novo")) { preview.load(options) }
                     }
                 }
+                if !automatic && options.valid && preview.info == nil && !preview.loading && !preview.failed {
+                    Button(tr("Buscar prévia")) { preview.load(options) }
+                }
                 SlidingChoice(value: $options.audio, name: tr("Conteúdo"), first: tr("Vídeo"), second: tr("Áudio"), firstIcon: "video", secondIcon: "waveform")
                 VStack(spacing: 12) {
                     HStack {
                         Label(tr("Formato"), systemImage: "doc").frame(maxWidth: .infinity, alignment: .leading)
                         Picker(tr("Formato"), selection: options.audio ? $options.audioFormat : $options.videoFormat) {
-                            ForEach(options.audio ? ["MP3","M4A","WAV","FLAC","Opus"] : ["MP4","MOV","MKV","WebM","AVI"], id: \.self) { Text($0) }
+                            ForEach(options.audio ? Options.audioFormats : Options.videoFormats, id: \.self) { Text($0) }
                         }.labelsHidden().frame(width: 165, alignment: .trailing)
                     }
-                    if !options.audio {
+                    if options.audio {
+                        Spacer(minLength: 0)
+                    } else {
                         Divider()
                         HStack {
                             Label(tr("Resolução máxima"), systemImage: "display").fixedSize()
@@ -275,6 +302,7 @@ struct ContentView: View {
                         }
                     }
                     Divider()
+                    if options.audio { Spacer(minLength: 0) }
                     if options.detectedPlaylist {
                         HStack {
                             Label(tr("Playlist detectada"), systemImage: "list.bullet.rectangle")
@@ -297,7 +325,9 @@ struct ContentView: View {
                             if panel.runModal() == .OK, let url = panel.url { options.folder = url }
                         }
                     }
-                }.padding(16).background(.background, in: RoundedRectangle(cornerRadius: 14))
+                }
+                .frame(height: options.detectedPlaylist ? 179 : 130)
+                .padding(16).background(.background, in: RoundedRectangle(cornerRadius: 14))
             }.disabled(transfer.running)
             if !transfer.message.isEmpty {
                 HStack {
@@ -345,7 +375,7 @@ struct ContentView: View {
                         Divider()
                     }
                 }.padding(14)
-            }.frame(height: 260).background(.background, in: RoundedRectangle(cornerRadius: 14))
+            }.frame(maxHeight: .infinity).background(.background, in: RoundedRectangle(cornerRadius: 14))
             Button(tr("Limpar histórico…")) { confirmClear = true }
                 .alert(tr("Limpar histórico?"), isPresented: $confirmClear) {
                     Button(tr("Cancelar"), role: .cancel) {}
@@ -417,22 +447,5 @@ private extension View {
         } else {
             self.buttonStyle(.bordered)
         }
-    }
-}
-
-struct LanguageSettings: View {
-    @AppStorage("appLanguage") private var language = "system"
-
-    var body: some View {
-        Form {
-            Picker(tr("Idioma"), selection:$language) {
-                Text(tr("Usar o idioma do Mac")).tag("system")
-                Divider()
-                Text(verbatim:"Português").tag("pt")
-                Text(verbatim:"English").tag("en")
-                Text(verbatim:"Español").tag("es")
-            }
-        }.formStyle(.grouped).frame(width:400,height:105)
-            .navigationTitle(tr("Configurações"))
     }
 }

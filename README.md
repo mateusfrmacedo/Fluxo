@@ -25,9 +25,13 @@ Abra o DMG e arraste Fluxo para Aplicativos. O pacote inclui as ferramentas de d
 
 Use apenas conteúdo que você tem autorização para baixar. O suporte varia conforme o site, a região e a disponibilidade do conteúdo. O app não importa sessões do navegador nem remove DRM. Conversões podem demorar e o cancelamento pode deixar arquivos parciais. O Fluxo evita sobrescrever arquivos existentes. Escolha outra pasta para baixar o mesmo vídeo no mesmo formato em outra resolução.
 
-## Idioma
+## Configurações
 
 Clique na engrenagem ou pressione **⌘,** para abrir Configurações. O Fluxo usa o idioma do Mac por padrão e oferece Português, English e Español. A escolha manual fica salva no Mac e muda a interface do app sem reiniciar. Os menus nativos do macOS seguem o sistema.
+
+Escolha a pasta e os formatos padrão. Desative a prévia automática para consultar o site apenas ao solicitar a prévia ou baixar. Você também pode desativar novos registros no histórico.
+
+**Verificar atualizações** consulta a última versão pública no GitHub. Se houver uma versão nova, clique em **Instalar atualização…**. O Fluxo verifica o SHA-256 e abre o DMG. Feche o app e substitua a versão anterior em Aplicativos.
 
 ## Quando um download falha
 
@@ -35,7 +39,7 @@ O aviso explica a causa provável. **Tentar novamente** repete a solicitação c
 
 ## Compilar e testar
 
-No Mac Apple Silicon com Python 3, Xcode e GitHub CLI autenticado, execute `./build.sh`. O script verifica os hashes das dependências, compila o app e gera `build/Fluxo.dmg`. Para testar, execute `./test.sh` com Python 3 e FFmpeg no PATH. Execute `./test-failure.sh` para testar as mensagens de erro e `./test-preview.sh` para validar a leitura de metadados e o cálculo das estimativas. O teste de download gera um vídeo sintético, serve o arquivo em localhost e verifica as faixas dos dez formatos com o ffprobe incluído.
+No Mac Apple Silicon com Python 3, Xcode e GitHub CLI autenticado, execute `./build.sh`. O script verifica os hashes das dependências, compila o app e gera `build/Fluxo.dmg`. Para testar, execute `./test.sh` com Python 3 e FFmpeg no PATH. Execute `./test-failure.sh` para testar as mensagens de erro e `./test-preview.sh` para validar a leitura de metadados e o cálculo das estimativas. Use `./test-update.sh --download` para testar a consulta ao GitHub e a verificação do DMG publicado. O teste de download gera um vídeo sintético, serve o arquivo em localhost e verifica as faixas dos dez formatos com o ffprobe incluído.
 
 ## Componentes
 

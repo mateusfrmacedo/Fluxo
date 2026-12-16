@@ -1,0 +1,30 @@
+# Fluxo
+
+Baixe vídeos e playlists ou salve apenas o áudio. Aplicativo nativo em SwiftUI para **macOS 14 ou posterior em Macs com chip Apple**.
+
+[Baixar o DMG](https://github.com/mateusfrmacedo/Fluxo/releases/latest/download/Fluxo.dmg) · [Versões e checksums](https://github.com/mateusfrmacedo/Fluxo/releases)
+
+<img src="Fluxo.png" width="510" alt="Janela do Fluxo com opções de formato, resolução, playlist e pasta">
+
+## Instalar
+
+Abra o DMG e arraste Fluxo para Aplicativos. O pacote inclui as ferramentas de download e conversão. A assinatura é local (ad hoc), sem notarização da Apple. O macOS pode bloquear a primeira abertura. Se confiar na origem e tiver conferido o SHA-256, procure a opção **Abrir Mesmo Assim** em Ajustes do Sistema → Privacidade e Segurança após tentar abrir o app.
+
+## Usar
+
+1. Cole um link HTTP ou HTTPS de um site [compatível com yt-dlp](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md).
+2. Escolha vídeo (MP4, MKV, WebM) ou só áudio (MP3, M4A, WAV, FLAC). A resolução máxima limita a altura quando informada pelo site. A opção padrão escolhe a melhor disponível.
+3. Para baixar todos os itens de uma playlist do YouTube, ative **Baixar playlist inteira**. O Fluxo cria uma subpasta e numera os itens. Com a opção desligada, um link exclusivo de playlist baixa só o primeiro item.
+4. Selecione a pasta e clique em **Baixar**. Use **Mostrar no Finder** para localizar o último arquivo.
+
+Use apenas conteúdo que você tem autorização para baixar. O suporte varia conforme o site, a região e a disponibilidade do conteúdo. O app não importa sessões do navegador nem remove DRM. Conversões podem demorar e o cancelamento pode deixar arquivos parciais. O Fluxo evita sobrescrever arquivos existentes. Escolha outra pasta para baixar o mesmo vídeo no mesmo formato em outra resolução.
+
+## Compilar e testar
+
+No Mac Apple Silicon com Xcode e GitHub CLI autenticado, execute `./build.sh`. O script verifica os hashes das dependências, compila o app e gera `build/Fluxo.dmg`. Para testar, execute `./test.sh` com Python 3 e FFmpeg no PATH. O teste gera um vídeo sintético, serve o arquivo em localhost e verifica as faixas dos sete formatos com o ffprobe incluído.
+
+## Componentes
+
+- [yt-dlp 2026.12.12](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.12), indicado na coleção [Skill-Utiliti](https://github.com/mateusfrmacedo/Skill-Utiliti). O executável empacotado inclui componentes sob GPLv3+. [Código-fonte e processo de compilação](https://github.com/yt-dlp/yt-dlp/tree/2026.12.12).
+- [Deno 2.9.5](https://github.com/denoland/deno/tree/v2.9.5) para JavaScript.
+- [FFmpeg e ffprobe 9.0.1-ntr2](https://github.com/Nothing-Software/FFmpeg-Builds/releases/tag/9.0.1-ntr2), com bibliotecas dinâmicas LGPL. A release de origem contém os arquivos-fonte correspondentes. Licenças, configuração e créditos estão em `Fluxo.app/Contents/Resources/Notices`.

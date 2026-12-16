@@ -49,8 +49,9 @@ struct Options {
         } else {
             let cap = height == 0 ? "" : "[height<=?\(height)]"
             let ext = videoFormat.lowercased()
-            args += ["-f","bv*\(cap)+ba/b\(cap)", "--merge-output-format",ext,"--recode-video",ext]
-            if ext == "mp4" { args += ["--postprocessor-args","VideoConvertor+ffmpeg_o:-c:v h264_videotoolbox -b:v 8M -c:a aac","-S","res,vcodec:h264,acodec:aac"] }
+            args += ["-f","bv*\(cap)+ba/b\(cap)", "--merge-output-format",["mov","avi"].contains(ext) ? "mkv" : ext,"--recode-video",ext]
+            if ext == "avi" { args += ["--postprocessor-args","VideoConvertor+ffmpeg_o:-c:v mpeg4 -q:v 3 -c:a libmp3lame"] }
+            if ext == "mp4" || ext == "mov" { args += ["--postprocessor-args","VideoConvertor+ffmpeg_o:-c:v h264_videotoolbox -b:v 8M -c:a aac","-S","res,vcodec:h264,acodec:aac"] }
         }
         return args + ["--", address]
     }
@@ -169,16 +170,14 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 20) {
-            Picker("Aba", selection: $showingHistory) {
-                Text("Novo download").tag(false)
-                Text("Histórico").tag(true)
-            }.labelsHidden().pickerStyle(.segmented).controlSize(.large)
+            GlassChoice(value: $showingHistory, first: "Novo download", second: "Histórico", firstIcon: "arrow.down.circle", secondIcon: "clock")
             if showingHistory {
                 historyPane
             } else {
                 downloadPane
             }
         }.padding(26).frame(width: 510).background(Color(nsColor: .windowBackgroundColor))
+            .glassControls()
             .onDisappear { transfer.cancel() }
     }
 
@@ -199,15 +198,12 @@ struct ContentView: View {
                     }
                 }.padding(10).background(.background, in: RoundedRectangle(cornerRadius: 12))
                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(editing ? Color.accentColor : Color.secondary.opacity(0.25)))
-                Picker("Conteúdo", selection: $options.audio) {
-                    Label("Vídeo", systemImage: "video").tag(false)
-                    Label("Só áudio", systemImage: "waveform").tag(true)
-                }.labelsHidden().pickerStyle(.segmented).controlSize(.large)
+                GlassChoice(value: $options.audio, first: "Vídeo", second: "Áudio", firstIcon: "video", secondIcon: "waveform")
                 VStack(spacing: 12) {
                     HStack {
                         Label("Formato", systemImage: "doc").frame(maxWidth: .infinity, alignment: .leading)
                         Picker("Formato", selection: options.audio ? $options.audioFormat : $options.videoFormat) {
-                            ForEach(options.audio ? ["MP3","M4A","WAV","FLAC"] : ["MP4","MKV","WebM"], id: \.self) { Text($0) }
+                            ForEach(options.audio ? ["MP3","M4A","WAV","FLAC","Opus"] : ["MP4","MOV","MKV","WebM","AVI"], id: \.self) { Text($0) }
                         }.labelsHidden().frame(width: 165, alignment: .trailing)
                     }
                     if !options.audio {
@@ -308,7 +304,7 @@ struct DownloadButton: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var title: String {
-        if !transfer.running { return options.playlist ? "Baixar playlist" : options.audio ? "Baixar áudio" : "Baixar vídeo" }
+        if !transfer.running { return "Baixar" }
         guard let value = transfer.fraction else { return "Preparando…" }
         return value >= 1 ? "Finalizando…" : "\(Int(value * 100))%"
     }
@@ -337,15 +333,13 @@ struct DownloadButton: View {
                                                   startPoint: .top, endPoint: .bottom))
                     Capsule().strokeBorder(.white.opacity(0.35))
                     HStack {
-                        if !transfer.running {
-                            Image(systemName: "arrow.down.circle.fill")
-                        } else if transfer.fraction == nil || transfer.fraction == 1 {
+                        if transfer.running && (transfer.fraction == nil || transfer.fraction == 1) {
                             ProgressView().controlSize(.small)
                         }
                         Text(title).monospacedDigit().contentTransition(.numericText())
                             .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: title)
-                    }.font(.headline).foregroundStyle(transfer.running || !options.valid ? Color.primary : .white)
-                }.frame(height: 42).contentShape(Capsule())
+                    }.font(.system(size: transfer.running ? 13 * 1.4 : 19, weight: .semibold, design: .rounded)).foregroundStyle(transfer.running || !options.valid ? Color.primary : .white)
+                }.frame(height: 42 * 1.4).contentShape(Capsule())
             }.buttonStyle(.plain).keyboardShortcut(.defaultAction)
                 .disabled(!options.valid)
                 .allowsHitTesting(!transfer.running)
@@ -356,5 +350,45 @@ struct DownloadButton: View {
                     .transition(.scale.combined(with: .opacity))
             }
         }.animation(reduceMotion ? nil : .spring(duration: 0.42), value: transfer.running)
+    }
+}
+
+private extension View {
+    @ViewBuilder func glassControls() -> some View {
+        if #available(macOS 26, *) {
+            self.buttonStyle(.glass)
+        } else {
+            self.buttonStyle(.bordered)
+        }
+    }
+}
+
+struct GlassChoice: View {
+    @Binding var value: Bool
+    let first: String
+    let second: String
+    let firstIcon: String
+    let secondIcon: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            choice(false)
+            choice(true)
+        }
+    }
+
+    @ViewBuilder private func choice(_ option: Bool) -> some View {
+        let button = Button { value = option } label: {
+            Label(option ? second : first, systemImage: option ? secondIcon : firstIcon)
+                .font(.system(size: 14, weight: .medium))
+                .frame(maxWidth: .infinity, minHeight: 28)
+        }.accessibilityAddTraits(value == option ? .isSelected : [])
+        if #available(macOS 26, *) {
+            if value == option { button.buttonStyle(.glassProminent).tint(.blue) }
+            else { button.buttonStyle(.glass) }
+        } else {
+            if value == option { button.buttonStyle(.borderedProminent) }
+            else { button.buttonStyle(.bordered) }
+        }
     }
 }

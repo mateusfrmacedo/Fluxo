@@ -1,0 +1,13 @@
+format = "UDZO"
+files = ["build/disk/Fluxo.app"]
+symlinks = {"Applications": "/Applications"}
+background = "build/install.png"
+window_rect = ((200, 150), (640, 360))
+icon_locations = {"Fluxo.app": (154, 213), "Applications": (486, 213)}
+icon_size = 112
+text_size = 14
+show_toolbar = False
+show_status_bar = False
+show_pathbar = False
+show_sidebar = False
+default_view = "icon-view"

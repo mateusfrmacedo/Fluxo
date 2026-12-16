@@ -32,8 +32,8 @@ cat > "$dir/Info.plist" <<PLIST
 <key>CFBundleName</key><string>Fluxo</string>
 <key>CFBundleIconFile</key><string>Icon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.1.0</string>
-<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleShortVersionString</key><string>1.2.0</string>
+<key>CFBundleVersion</key><string>3</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
@@ -41,6 +41,9 @@ PLIST
 swiftc -O -parse-as-library -target arm64-apple-macos14.0 Fluxo.swift -o "$dir/MacOS/Fluxo"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
-ln -sfn /Applications build/disk/Applications
-hdiutil create -ov -volname Fluxo -srcfolder build/disk -format UDZO build/Fluxo.dmg
+python3 -m venv build/env
+build/env/bin/python -m pip install -q dmgbuild==2.0.0
+swift Installer.swift
+build/env/bin/dmgbuild -s installer.py Fluxo build/Fluxo.dmg
 hdiutil verify build/Fluxo.dmg >/dev/null
+(cd build && shasum -a 256 Fluxo.dmg > SHA256.txt)

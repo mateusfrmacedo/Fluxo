@@ -21,11 +21,11 @@ for link in ["https://youtube.com/watch?v=a", "https://notyoutube.com/?list=abc"
     precondition(!Options(link: link).playlist)
 }
 print("OK playlists")
-for format in ["MP4","MP3","WebM","M4A","MKV","FLAC","WAV"] {
+for format in ["MOV","AVI","Opus","MP4","MP3","WebM","M4A","MKV","FLAC","WAV"] {
     var o = Options()
     o.link = "http://127.0.0.1:18758/sample.mp4"
     o.folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-    o.audio = ["MP3","M4A","FLAC","WAV"].contains(format)
+    o.audio = ["Opus","MP3","M4A","FLAC","WAV"].contains(format)
     o.audioFormat = format
     o.videoFormat = format
     o.height = 720

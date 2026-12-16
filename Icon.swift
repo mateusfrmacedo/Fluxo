@@ -20,48 +20,47 @@ func shadow(_ blur: CGFloat,_ offset: CGFloat,_ tint: NSColor, draw: () -> Void)
     draw()
     NSGraphicsContext.restoreGraphicsState()
 }
-_ = panel(72,72,880,880,194,[0xffffff,0xd2d7df])
-_ = panel(76,84,872,864,190,[0xffffff,0xe8ebef])
-_ = panel(112,344,800,570,150,[0xaabfce,0xffffff])
-shadow(24,0,color(0x00bfff)) {
-    _ = panel(132,364,760,530,132,[0x0056ff,0x00afff,0x01dce6])
+_ = panel(72,72,880,880,194,[0xfcffff,0xabbdd5])
+_ = panel(80,87,864,857,185,[0xe4f1ff,0xffffff,0xd8e2f1])
+
+// Offset layers of optical glass, each with its own polished rim.
+func layer(_ angle: CGFloat, _ palette: [Int]) {
+    NSGraphicsContext.saveGraphicsState()
+    let transform = NSAffineTransform()
+    transform.translateX(by:512, yBy:512)
+    transform.rotate(byDegrees:angle)
+    transform.concat()
+    shadow(35,-20,color(0x132e78).withAlphaComponent(0.38)) {
+        let pane = panel(-265,-300,530,600,115,palette)
+        NSColor.white.withAlphaComponent(0.65).setStroke()
+        pane.lineWidth = 6
+        pane.stroke()
+    }
+    NSGraphicsContext.restoreGraphicsState()
 }
-let screen = panel(143,375,738,508,123,[0x238bff,0x02ceff,0x00ebeb])
+layer(27,[0x988bff,0x4f32db])
+layer(-27,[0x30e1ff,0x0273fb])
+layer(0,[0x48edff,0x039aff,0x1842d7])
+let face = panel(256,226,512,575,108,[0x55edff,0x009bff,0x1746eb])
 NSGraphicsContext.saveGraphicsState()
-screen.addClip()
-for i in 0..<22 {
-    let line = NSBezierPath(roundedRect:NSRect(x:155,y:CGFloat(392+22*i),width:714,height:10),xRadius:5,yRadius:5)
-    NSColor.white.withAlphaComponent(0.05+CGFloat(i)*0.014).setFill()
-    line.fill()
-}
+face.addClip()
+let shine = NSBezierPath(ovalIn:NSRect(x:115,y:541,width:710,height:411))
+NSGradient(colors:[NSColor.white.withAlphaComponent(0.16),NSColor.white.withAlphaComponent(0.02)])!.draw(in:shine,angle:60)
 NSGraphicsContext.restoreGraphicsState()
-NSColor.white.withAlphaComponent(0.75).setStroke()
-screen.lineWidth = 4
-screen.stroke()
-shadow(24,-9,color(0x0060b5)) {
+shadow(18,-9,color(0x004cb5).withAlphaComponent(0.65)) {
     let arrow = NSBezierPath()
-    arrow.move(to:.init(x:512,y:770))
-    arrow.line(to:.init(x:512,y:510))
-    arrow.move(to:.init(x:391,y:620))
-    arrow.line(to:.init(x:512,y:499))
-    arrow.line(to:.init(x:633,y:620))
-    arrow.lineWidth=66
+    arrow.move(to:.init(x:512,y:683))
+    arrow.line(to:.init(x:512,y:437))
+    arrow.move(to:.init(x:394,y:542))
+    arrow.line(to:.init(x:512,y:424))
+    arrow.line(to:.init(x:630,y:542))
+    arrow.move(to:.init(x:398,y:329))
+    arrow.line(to:.init(x:626,y:329))
+    arrow.lineWidth=58
     arrow.lineJoinStyle = .round
     arrow.lineCapStyle = .round
     NSColor.white.setStroke()
     arrow.stroke()
 }
-for x in [202,620] {
-    for row in 0..<3 {
-        for i in 0..<6 {
-            _ = panel(CGFloat(x+i*38+row%2*12),CGFloat(171+row*34),16,16,8,[0x85909c,0xffffff])
-        }
-    }
-}
-shadow(16,-10,NSColor.black.withAlphaComponent(0.25)) {
-    _ = panel(413,114,198,198,99,[0xffffff,0xf7f8fa])
-}
-_ = panel(424,125,176,176,88,[0xdcdfe3,0xffffff])
-_ = panel(504,216,16,69,8,[0x3d4b56,0x838a94])
 image.unlockFocus()
 try NSBitmapImageRep(data:image.tiffRepresentation!)!.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"build/icon.png"))

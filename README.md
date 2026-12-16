@@ -14,8 +14,9 @@ Abra o DMG e arraste Fluxo para Aplicativos. O pacote inclui as ferramentas de d
 
 1. Cole um link HTTP ou HTTPS de um site [compatível com yt-dlp](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md).
 2. Escolha vídeo (MP4, MKV, WebM) ou só áudio (MP3, M4A, WAV, FLAC). A resolução máxima limita a altura quando informada pelo site. A opção padrão escolhe a melhor disponível.
-3. Para baixar todos os itens de uma playlist do YouTube, ative **Baixar playlist inteira**. O Fluxo cria uma subpasta e numera os itens. Com a opção desligada, um link exclusivo de playlist baixa só o primeiro item.
-4. Selecione a pasta e clique em **Baixar**. Use **Mostrar no Finder** para localizar o último arquivo.
+3. Ao colar um link do YouTube com o parâmetro `list`, o Fluxo seleciona **Playlist inteira** automaticamente. Se preferir, escolha **Só um vídeo**. O Fluxo cria uma subpasta e numera os itens. Com **Só um vídeo**, um link exclusivo de playlist baixa só o primeiro item.
+4. Selecione a pasta e clique em **Baixar**. O botão mostra o progresso da transferência atual e pode reiniciar a cada faixa ou item. O efeito Liquid Glass nativo funciona no macOS 26 ou posterior. Versões anteriores usam transparência.
+5. Abra **Histórico** para localizar downloads no Finder. O app guarda localmente a data e o caminho do último download de cada arquivo desde a versão 1.1. Remover entradas ou limpar a lista preserva os arquivos.
 
 Use apenas conteúdo que você tem autorização para baixar. O suporte varia conforme o site, a região e a disponibilidade do conteúdo. O app não importa sessões do navegador nem remove DRM. Conversões podem demorar e o cancelamento pode deixar arquivos parciais. O Fluxo evita sobrescrever arquivos existentes. Escolha outra pasta para baixar o mesmo vídeo no mesmo formato em outra resolução.
 

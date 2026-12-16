@@ -11,6 +11,16 @@ echo 'import Foundation' > build/Test.swift
 sed -n '/^struct Options {/,/^}/p' Fluxo.swift >>build/Test.swift
 cat >>build/Test.swift <<'SWIFT'
 let bin = CommandLine.arguments[1]
+for link in ["https://youtube.com/playlist?list=PL123", "https://youtu.be/abc?list=PL123", "https://music.youtube.com/watch?v=a&list=PL123"] {
+    var options = Options(link: link)
+    precondition(options.playlist && options.arguments(bin).contains("--yes-playlist"))
+    options.singleOnly = true
+    precondition(!options.playlist && options.arguments(bin).contains("--no-playlist"))
+}
+for link in ["https://youtube.com/watch?v=a", "https://notyoutube.com/?list=abc", "https://youtube.com/?list="] {
+    precondition(!Options(link: link).playlist)
+}
+print("OK playlists")
 for format in ["MP4","MP3","WebM","M4A","MKV","FLAC","WAV"] {
     var o = Options()
     o.link = "http://127.0.0.1:18758/sample.mp4"

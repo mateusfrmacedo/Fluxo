@@ -16,7 +16,15 @@ struct Options {
     var videoFormat = "MP4"
     var audioFormat = "MP3"
     var height = 0
-    var playlist = false
+    var singleOnly = false
+    var detectedPlaylist: Bool {
+        guard let parts = URLComponents(string: address),
+              let host = parts.host?.lowercased(),
+              ["youtube.com","youtube-nocookie.com","youtu.be"].contains(where: { host == $0 || host.hasSuffix("." + $0) })
+        else { return false }
+        return parts.queryItems?.contains { $0.name == "list" && !($0.value ?? "").isEmpty } == true
+    }
+    var playlist: Bool { detectedPlaylist && !singleOnly }
     var folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
 
     var address: String { link.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -48,7 +56,23 @@ struct Options {
     }
 }
 
+struct Download: Codable, Identifiable {
+    let file: URL
+    let date: Date
+    var id: URL { file }
+}
+
 final class Transfer: ObservableObject {
+    @Published var history: [Download] = {
+        guard let data = UserDefaults.standard.data(forKey: "downloads") else { return [] }
+        return (try? JSONDecoder().decode([Download].self, from: data)) ?? []
+    }() {
+        didSet {
+            if let data = try? JSONEncoder().encode(history) {
+                UserDefaults.standard.set(data, forKey: "downloads")
+            }
+        }
+    }
     @Published var running = false
     @Published var message = ""
     @Published var fraction: Double?
@@ -121,10 +145,14 @@ final class Transfer: ObservableObject {
             message = String(line.dropFirst(6))
         } else if line.hasPrefix("RATE:") {
             fraction = Double(line.dropFirst(5).trimmingCharacters(in: CharacterSet(charactersIn: " %\r"))).map { min(1, max(0, $0 / 100)) }
-            if fraction == 1 { fraction = nil }
+
         } else if line.hasPrefix("FILE:") {
             count += 1
-            file = URL(fileURLWithPath: String(line.dropFirst(5)))
+            let path = URL(fileURLWithPath: String(line.dropFirst(5)))
+            file = path
+            if FileManager.default.fileExists(atPath: path.path) {
+                history = [Download(file: path, date: Date())] + history.filter { $0.file != path }
+            }
         } else if line.hasPrefix("ERROR:") {
             errorText = String(line.dropFirst(6))
             if line.contains("Requested format") { errorText = "Formato indisponível. Tente a melhor resolução ou outro formato." }
@@ -135,22 +163,32 @@ final class Transfer: ObservableObject {
 struct ContentView: View {
     @State private var options = Options()
     @StateObject private var transfer = Transfer()
+    @State private var showingHistory = false
+    @State private var confirmClear = false
     @FocusState private var editing: Bool
 
     var body: some View {
         VStack(spacing: 20) {
-            HStack(spacing: 14) {
-                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 72, height: 72)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Novo download").font(.title.bold())
-                    Text("Cole o link de um vídeo ou de uma playlist.").foregroundStyle(.secondary)
-                }
-                Spacer()
+            Picker("Aba", selection: $showingHistory) {
+                Text("Novo download").tag(false)
+                Text("Histórico").tag(true)
+            }.labelsHidden().pickerStyle(.segmented).controlSize(.large)
+            if showingHistory {
+                historyPane
+            } else {
+                downloadPane
             }
+        }.padding(26).frame(width: 510).background(Color(nsColor: .windowBackgroundColor))
+            .onDisappear { transfer.cancel() }
+    }
+
+    private var downloadPane: some View {
+        VStack(spacing: 18) {
             VStack(spacing: 16) {
                 HStack(spacing: 10) {
                     Image(systemName: "link").foregroundStyle(.secondary)
-                    TextField("https://…", text: $options.link).textFieldStyle(.plain).focused($editing)
+                    TextField("Link do vídeo ou da playlist", text: $options.link).textFieldStyle(.plain).focused($editing)
+                        .onChange(of: options.link) { options.singleOnly = false }
                     if !options.link.isEmpty {
                         Button { options.link = "" } label: { Image(systemName: "xmark.circle.fill") }
                             .buttonStyle(.plain).foregroundStyle(.secondary).help("Limpar link")
@@ -184,11 +222,17 @@ struct ContentView: View {
                         }
                     }
                     Divider()
-                    Toggle(isOn: $options.playlist) {
-                        Label("Baixar playlist inteira", systemImage: "list.bullet.rectangle")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }.toggleStyle(.switch)
-                    Divider()
+                    if options.detectedPlaylist {
+                        HStack {
+                            Label("Playlist detectada", systemImage: "list.bullet.rectangle")
+                            Spacer()
+                            Picker("Itens", selection: $options.singleOnly) {
+                                Text("Playlist inteira").tag(false)
+                                Text("Só um vídeo").tag(true)
+                            }.labelsHidden().fixedSize()
+                        }
+                        Divider()
+                    }
                     HStack {
                         Label(options.folder.lastPathComponent, systemImage: "folder").lineLimit(1).help(options.folder.path)
                         Spacer()
@@ -202,28 +246,115 @@ struct ContentView: View {
                     }
                 }.padding(16).background(.background, in: RoundedRectangle(cornerRadius: 14))
             }.disabled(transfer.running)
-            if transfer.running {
-                Text(transfer.message).lineLimit(1)
-                ProgressView(value: transfer.fraction).progressViewStyle(.linear)
-                Button("Cancelar") { transfer.cancel() }.keyboardShortcut(.cancelAction)
-            } else {
-                if !transfer.message.isEmpty {
-                    HStack {
-                        Text(transfer.message).lineLimit(3).help(transfer.message).textSelection(.enabled)
-                            .foregroundStyle(transfer.failed ? Color.red : Color.secondary)
-                        if let file = transfer.file {
-                            Spacer()
-                            Button("Mostrar no Finder") { NSWorkspace.shared.activateFileViewerSelecting([file]) }
-                        }
+            if !transfer.message.isEmpty {
+                HStack {
+                    Text(transfer.message).lineLimit(transfer.running ? 1 : 3).help(transfer.message).textSelection(.enabled)
+                        .foregroundStyle(transfer.failed ? Color.red : Color.secondary)
+                    if !transfer.running, let file = transfer.file {
+                        Spacer()
+                        Button("Mostrar no Finder") { NSWorkspace.shared.activateFileViewerSelecting([file]) }
                     }
                 }
-                Button { transfer.start(options) } label: {
-                    Label(options.playlist ? "Baixar playlist" : options.audio ? "Baixar áudio" : "Baixar vídeo",
-                          systemImage: "arrow.down.circle.fill").frame(maxWidth: .infinity)
-                }.buttonStyle(.borderedProminent).controlSize(.large).keyboardShortcut(.defaultAction)
-                    .disabled(!options.valid)
             }
-        }.padding(26).frame(width: 510).background(Color(nsColor: .windowBackgroundColor))
-            .onDisappear { transfer.cancel() }
+            DownloadButton(options: options, transfer: transfer)
+        }
+    }
+
+    @ViewBuilder private var historyPane: some View {
+        if transfer.history.isEmpty {
+            ContentUnavailableView("Nenhum download", systemImage: "clock.arrow.circlepath",
+                                   description: Text("Os arquivos baixados aparecerão aqui."))
+                .frame(height: 280)
+        } else {
+            ScrollView {
+                LazyVStack(spacing: 12) {
+                    ForEach(transfer.history) { item in
+                        HStack(spacing: 12) {
+                            Image(nsImage: NSWorkspace.shared.icon(forFile: item.file.path))
+                                .resizable().frame(width: 32, height: 32)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(item.file.lastPathComponent).lineLimit(1).truncationMode(.middle)
+                                    .help(item.file.path)
+                                Text(item.date.formatted(date: .abbreviated, time: .shortened))
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if FileManager.default.fileExists(atPath: item.file.path) {
+                                Button { NSWorkspace.shared.activateFileViewerSelecting([item.file]) }
+                                label: { Image(systemName: "magnifyingglass") }
+                                    .help("Mostrar no Finder")
+                            } else {
+                                Text("Ausente").foregroundStyle(.secondary)
+                            }
+                            Button { transfer.history.removeAll { $0.id == item.id } }
+                            label: { Image(systemName: "xmark") }.help("Remover do histórico")
+                        }
+                        Divider()
+                    }
+                }.padding(14)
+            }.frame(height: 260).background(.background, in: RoundedRectangle(cornerRadius: 14))
+            Button("Limpar histórico…") { confirmClear = true }
+                .alert("Limpar histórico?", isPresented: $confirmClear) {
+                    Button("Cancelar", role: .cancel) {}
+                    Button("Limpar", role: .destructive) { transfer.history = [] }
+                } message: { Text("Os arquivos continuarão no Mac.") }
+        }
+    }
+}
+
+struct DownloadButton: View {
+    let options: Options
+    @ObservedObject var transfer: Transfer
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var title: String {
+        if !transfer.running { return options.playlist ? "Baixar playlist" : options.audio ? "Baixar áudio" : "Baixar vídeo" }
+        guard let value = transfer.fraction else { return "Preparando…" }
+        return value >= 1 ? "Finalizando…" : "\(Int(value * 100))%"
+    }
+
+    @ViewBuilder private var glass: some View {
+        if #available(macOS 26, *) {
+            Capsule().fill(.clear).glassEffect(.regular.interactive(), in: .capsule)
+        } else {
+            Capsule().fill(.ultraThinMaterial)
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button { transfer.start(options) } label: {
+                ZStack {
+                    glass
+                    GeometryReader { proxy in
+                        let length = transfer.running ? transfer.fraction ?? 0 : 1
+                        Capsule().fill(LinearGradient(colors: [.blue, .cyan], startPoint: .leading, endPoint: .trailing))
+                            .frame(width: proxy.size.width * length)
+                            .opacity(transfer.running ? 0.68 : options.valid ? 0.96 : 0.22)
+                            .animation(reduceMotion ? nil : .easeInOut(duration: 0.32), value: length)
+                    }
+                    Capsule().fill(LinearGradient(colors: [.white.opacity(0.24), .clear, .black.opacity(0.05)],
+                                                  startPoint: .top, endPoint: .bottom))
+                    Capsule().strokeBorder(.white.opacity(0.35))
+                    HStack {
+                        if !transfer.running {
+                            Image(systemName: "arrow.down.circle.fill")
+                        } else if transfer.fraction == nil || transfer.fraction == 1 {
+                            ProgressView().controlSize(.small)
+                        }
+                        Text(title).monospacedDigit().contentTransition(.numericText())
+                            .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: title)
+                    }.font(.headline).foregroundStyle(transfer.running || !options.valid ? Color.primary : .white)
+                }.frame(height: 42).contentShape(Capsule())
+            }.buttonStyle(.plain).keyboardShortcut(.defaultAction)
+                .disabled(!options.valid)
+                .allowsHitTesting(!transfer.running)
+            if transfer.running {
+                Button { transfer.cancel() } label: {
+                    Image(systemName: "xmark").frame(width: 28, height: 28)
+                }.buttonBorderShape(.circle).help("Cancelar").keyboardShortcut(.cancelAction)
+                    .transition(.scale.combined(with: .opacity))
+            }
+        }.animation(reduceMotion ? nil : .spring(duration: 0.42), value: transfer.running)
     }
 }

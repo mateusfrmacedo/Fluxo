@@ -25,9 +25,17 @@ Abra o DMG e arraste Fluxo para Aplicativos. O pacote inclui as ferramentas de d
 
 Use apenas conteúdo que você tem autorização para baixar. O suporte varia conforme o site, a região e a disponibilidade do conteúdo. O app não importa sessões do navegador nem remove DRM. Conversões podem demorar e o cancelamento pode deixar arquivos parciais. O Fluxo evita sobrescrever arquivos existentes. Escolha outra pasta para baixar o mesmo vídeo no mesmo formato em outra resolução.
 
+## Idioma
+
+Clique na engrenagem ou pressione **⌘,** para abrir Configurações. O Fluxo usa o idioma do Mac por padrão e oferece Português, English e Español. A escolha manual fica salva no Mac e muda a interface do app sem reiniciar. Os menus nativos do macOS seguem o sistema.
+
+## Quando um download falha
+
+O aviso explica a causa provável. **Tentar novamente** repete a solicitação com as mesmas opções. Em uma playlist, isso inclui a seleção inteira. Os arquivos existentes mantêm a proteção contra sobrescrita. Use **Fechar** para ajustar o formato, a resolução ou a pasta. **Copiar detalhes** coloca um resumo técnico na área de transferência, sem incluir o link, os nomes dos arquivos ou os caminhos locais.
+
 ## Compilar e testar
 
-No Mac Apple Silicon com Python 3, Xcode e GitHub CLI autenticado, execute `./build.sh`. O script verifica os hashes das dependências, compila o app e gera `build/Fluxo.dmg`. Para testar, execute `./test.sh` com Python 3 e FFmpeg no PATH. Execute também `./test-preview.sh` para validar a leitura de metadados e o cálculo das estimativas. O teste de download gera um vídeo sintético, serve o arquivo em localhost e verifica as faixas dos dez formatos com o ffprobe incluído.
+No Mac Apple Silicon com Python 3, Xcode e GitHub CLI autenticado, execute `./build.sh`. O script verifica os hashes das dependências, compila o app e gera `build/Fluxo.dmg`. Para testar, execute `./test.sh` com Python 3 e FFmpeg no PATH. Execute `./test-failure.sh` para testar as mensagens de erro e `./test-preview.sh` para validar a leitura de metadados e o cálculo das estimativas. O teste de download gera um vídeo sintético, serve o arquivo em localhost e verifica as faixas dos dez formatos com o ffprobe incluído.
 
 ## Componentes
 

@@ -7,6 +7,7 @@ struct Fluxo: App {
         Window("Fluxo", id: "main") {
             ContentView()
         }.windowResizability(.contentSize)
+        Settings { LanguageSettings() }
     }
 }
 
@@ -42,7 +43,7 @@ struct Options {
                     "--print", "after_move:FILE:%(filepath)s",
                     playlist ? "--yes-playlist" : "--no-playlist",
                     "-P", folder.path.replacingOccurrences(of: "%", with: "%%"),
-                    "-o", (playlist ? "%(playlist_title|Playlist).80s/%(playlist_index)03d - " : "") + (audio ? "Áudio - " : "") + "%(title).120s [%(id).32s] - \(audio ? audioFormat : videoFormat).%(ext)s"]
+                    "-o", (playlist ? "%(playlist_title|Playlist).80s/%(playlist_index)03d - " : "") + (audio ? tr("Áudio") + " - " : "") + "%(title).120s [%(id).32s] - \(audio ? audioFormat : videoFormat).%(ext)s"]
         if !playlist { args += ["--playlist-items","1"] }
         if audio {
             args += ["-f","ba/b","-x","--audio-format",audioFormat.lowercased(),"--audio-quality","0"]
@@ -78,7 +79,7 @@ final class Transfer: ObservableObject {
     @Published var message = ""
     @Published var fraction: Double?
     @Published var file: URL?
-    @Published var failed = false
+    @Published var failure: DownloadFailure?
     private var process: Process?
     private var cancelled = false
     private var count = 0
@@ -99,16 +100,17 @@ final class Transfer: ObservableObject {
         p.standardError = pipe
         p.standardInput = FileHandle.nullDevice
         process = p
-        failed = false
+        failure = nil
         cancelled = false
         file = nil
         count = 0
         errorText = ""
         fraction = nil
-        message = "Consultando o site…"
+        message = tr("Consultando o site…")
         do { try p.run() } catch {
-            failed = true
-            message = error.localizedDescription
+            process = nil
+            message = ""
+            failure = DownloadFailure("launch-failed", options:options)
             return
         }
         running = true
@@ -125,15 +127,19 @@ final class Transfer: ObservableObject {
                     DispatchQueue.main.async { self.consume(line) }
                 }
             }
+            if !buffer.isEmpty {
+                let last = String(decoding:buffer,as:UTF8.self)
+                DispatchQueue.main.async { self.consume(last) }
+            }
             p.waitUntilExit()
             DispatchQueue.main.async {
                 self.running = false
-                self.failed = !self.cancelled && (p.terminationStatus != 0 || self.count == 0)
-                if self.cancelled { self.message = "Download cancelado." }
-                else if self.failed {
-                    self.message = self.errorText.isEmpty ? "Não foi possível baixar. Confira o link e a resolução." : self.errorText
+                if self.cancelled { self.message = tr("Download cancelado.") }
+                else if p.terminationStatus != 0 || self.count == 0 || !self.errorText.isEmpty {
+                    self.message = self.count > 0 ? tr("Download parcial") : ""
+                    self.failure = DownloadFailure(self.errorText, options:options, completed:self.count, status:p.terminationStatus)
                 } else {
-                    self.message = self.count == 1 ? "Download concluído" : "\(self.count) downloads concluídos"
+                    self.message = self.count == 1 ? tr("Download concluído") : "\(self.count) " + tr("downloads concluídos")
                 }
                 self.process = nil
             }
@@ -156,12 +162,13 @@ final class Transfer: ObservableObject {
             }
         } else if line.hasPrefix("ERROR:") {
             errorText = String(line.dropFirst(6))
-            if line.contains("Requested format") { errorText = "Formato indisponível. Tente a melhor resolução ou outro formato." }
+
         }
     }
 }
 
 struct ContentView: View {
+    @AppStorage("appLanguage") private var language = "system"
     @State private var options = Options()
     @StateObject private var preview = PreviewLoader()
     @StateObject private var transfer = Transfer()
@@ -171,14 +178,39 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 20) {
-            SlidingChoice(value: $showingHistory, name: "Aba", first: "Novo download", second: "Histórico", firstIcon: "arrow.down.circle", secondIcon: "clock")
+            HStack(spacing:12) {
+                SlidingChoice(value: $showingHistory, name: tr("Aba"), first: tr("Novo download"), second: tr("Histórico"), firstIcon: "arrow.down.circle", secondIcon: "clock")
+                SettingsLink {
+                    Image(systemName:"gearshape").font(.system(size:17)).frame(width:28,height:28)
+                }.buttonBorderShape(.circle).help(tr("Configurações"))
+                    .accessibilityLabel(tr("Configurações"))
+            }
             if showingHistory {
                 historyPane
             } else {
                 downloadPane
             }
         }.padding(26).frame(width: 510).background(Color(nsColor: .windowBackgroundColor))
+            .disabled(transfer.failure != nil)
+            .accessibilityHidden(transfer.failure != nil)
+            .overlay {
+                if let failure = transfer.failure {
+                    ZStack {
+                        Color.black.opacity(0.22).ignoresSafeArea()
+                        FailureAlert(failure:failure) {
+                            showingHistory = false
+                            transfer.start(failure.options)
+                        } close: {
+                            transfer.failure = nil
+                        }.id(failure.id).id(language)
+                    }
+                }
+            }
             .glassControls()
+            .environment(\.locale, Locale(identifier: language == "system" ? Locale.current.identifier : language))
+            .onChange(of: language) {
+                if !transfer.running { transfer.message = "" }
+            }
             .onChange(of: options.address + (options.playlist ? "#playlist" : "#single")) {
                 options.height = 0
                 transfer.message = ""
@@ -192,49 +224,49 @@ struct ContentView: View {
             VStack(spacing: 16) {
                 HStack(spacing: 10) {
                     Image(systemName: "link").foregroundStyle(.secondary)
-                    TextField("Link do vídeo ou da playlist", text: $options.link).textFieldStyle(.plain).focused($editing)
+                    TextField(tr("Link do vídeo ou da playlist"), text: $options.link).textFieldStyle(.plain).focused($editing)
                         .onChange(of: options.link) { options.singleOnly = false }
                     if !options.link.isEmpty {
                         Button { options.link = "" } label: { Image(systemName: "xmark.circle.fill") }
-                            .buttonStyle(.plain).foregroundStyle(.secondary).help("Limpar link")
+                            .buttonStyle(.plain).foregroundStyle(.secondary).help(tr("Limpar link"))
                     }
-                    Button("Colar") {
+                    Button(tr("Colar")) {
                         options.link = NSPasteboard.general.string(forType: .string) ?? ""
                         editing = true
                     }
                 }.padding(10).background(.background, in: RoundedRectangle(cornerRadius: 12))
                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(editing ? Color.accentColor : Color.secondary.opacity(0.25)))
                 if let info = preview.info {
-                    MediaCard(info:info,options:options)
+                    MediaCard(info:info,options:options).id(language)
                 } else if preview.loading {
                     HStack {
                         ProgressView().controlSize(.small)
-                        Text("Buscando prévia e resoluções…").foregroundStyle(.secondary)
+                        Text(tr("Buscando prévia e resoluções…")).foregroundStyle(.secondary)
                         Spacer()
-                        Button("Pular") { preview.stop() }
+                        Button(tr("Pular")) { preview.stop() }
                     }
                 } else if preview.failed {
                     HStack {
-                        Text("Prévia indisponível. Você ainda pode baixar.").foregroundStyle(.secondary)
+                        Text(tr("Prévia indisponível. Você ainda pode baixar.")).foregroundStyle(.secondary)
                         Spacer()
-                        Button("Tentar de novo") { preview.load(options) }
+                        Button(tr("Tentar de novo")) { preview.load(options) }
                     }
                 }
-                SlidingChoice(value: $options.audio, name: "Conteúdo", first: "Vídeo", second: "Áudio", firstIcon: "video", secondIcon: "waveform")
+                SlidingChoice(value: $options.audio, name: tr("Conteúdo"), first: tr("Vídeo"), second: tr("Áudio"), firstIcon: "video", secondIcon: "waveform")
                 VStack(spacing: 12) {
                     HStack {
-                        Label("Formato", systemImage: "doc").frame(maxWidth: .infinity, alignment: .leading)
-                        Picker("Formato", selection: options.audio ? $options.audioFormat : $options.videoFormat) {
+                        Label(tr("Formato"), systemImage: "doc").frame(maxWidth: .infinity, alignment: .leading)
+                        Picker(tr("Formato"), selection: options.audio ? $options.audioFormat : $options.videoFormat) {
                             ForEach(options.audio ? ["MP3","M4A","WAV","FLAC","Opus"] : ["MP4","MOV","MKV","WebM","AVI"], id: \.self) { Text($0) }
                         }.labelsHidden().frame(width: 165, alignment: .trailing)
                     }
                     if !options.audio {
                         Divider()
                         HStack {
-                            Label("Resolução máxima", systemImage: "display").fixedSize()
+                            Label(tr("Resolução máxima"), systemImage: "display").fixedSize()
                             Spacer()
-                            Picker("Resolução", selection: $options.height) {
-                                Text(preview.info?.heights.first.map { "Melhor · " + String($0) + "p" } ?? "Melhor disponível").tag(0)
+                            Picker(tr("Resolução"), selection: $options.height) {
+                                Text(preview.info?.heights.first.map { tr("Melhor") + " · " + String($0) + "p" } ?? tr("Melhor disponível")).tag(0)
                                 ForEach(preview.info?.heights ?? [2160,1440,1080,720,480,360], id: \.self) { height in
                                     let size = preview.info?.estimate(height:height,format:options.videoFormat)
                                     Text(String(height) + "p" + (size.map { "  ·  " + $0 } ?? "")).tag(height)
@@ -245,11 +277,11 @@ struct ContentView: View {
                     Divider()
                     if options.detectedPlaylist {
                         HStack {
-                            Label("Playlist detectada", systemImage: "list.bullet.rectangle")
+                            Label(tr("Playlist detectada"), systemImage: "list.bullet.rectangle")
                             Spacer()
-                            Picker("Itens", selection: $options.singleOnly) {
-                                Text("Playlist inteira").tag(false)
-                                Text("Só um vídeo").tag(true)
+                            Picker(tr("Itens"), selection: $options.singleOnly) {
+                                Text(tr("Playlist inteira")).tag(false)
+                                Text(tr("Só um vídeo")).tag(true)
                             }.labelsHidden().fixedSize()
                         }
                         Divider()
@@ -257,7 +289,7 @@ struct ContentView: View {
                     HStack {
                         Label(options.folder.lastPathComponent, systemImage: "folder").lineLimit(1).help(options.folder.path)
                         Spacer()
-                        Button("Alterar…") {
+                        Button(tr("Alterar…")) {
                             let panel = NSOpenPanel()
                             panel.canChooseDirectories = true
                             panel.canChooseFiles = false
@@ -270,21 +302,21 @@ struct ContentView: View {
             if !transfer.message.isEmpty {
                 HStack {
                     Text(transfer.message).lineLimit(transfer.running ? 1 : 3).help(transfer.message).textSelection(.enabled)
-                        .foregroundStyle(transfer.failed ? Color.red : Color.secondary)
+                        .foregroundStyle(.secondary)
                     if !transfer.running, let file = transfer.file {
                         Spacer()
-                        Button("Mostrar no Finder") { NSWorkspace.shared.activateFileViewerSelecting([file]) }
+                        Button(tr("Mostrar no Finder")) { NSWorkspace.shared.activateFileViewerSelecting([file]) }
                     }
                 }
             }
-            DownloadButton(options: options, transfer: transfer).disabled(preview.loading)
+            DownloadButton(options: options, transfer: transfer).id(language).disabled(preview.loading)
         }
     }
 
     @ViewBuilder private var historyPane: some View {
         if transfer.history.isEmpty {
-            ContentUnavailableView("Nenhum download", systemImage: "clock.arrow.circlepath",
-                                   description: Text("Os arquivos baixados aparecerão aqui."))
+            ContentUnavailableView(tr("Nenhum download"), systemImage: "clock.arrow.circlepath",
+                                   description: Text(tr("Os arquivos baixados aparecerão aqui.")))
                 .frame(height: 280)
         } else {
             ScrollView {
@@ -303,22 +335,22 @@ struct ContentView: View {
                             if FileManager.default.fileExists(atPath: item.file.path) {
                                 Button { NSWorkspace.shared.activateFileViewerSelecting([item.file]) }
                                 label: { Image(systemName: "magnifyingglass") }
-                                    .help("Mostrar no Finder")
+                                    .help(tr("Mostrar no Finder"))
                             } else {
-                                Text("Ausente").foregroundStyle(.secondary)
+                                Text(tr("Ausente")).foregroundStyle(.secondary)
                             }
                             Button { transfer.history.removeAll { $0.id == item.id } }
-                            label: { Image(systemName: "xmark") }.help("Remover do histórico")
+                            label: { Image(systemName: "xmark") }.help(tr("Remover do histórico"))
                         }
                         Divider()
                     }
                 }.padding(14)
             }.frame(height: 260).background(.background, in: RoundedRectangle(cornerRadius: 14))
-            Button("Limpar histórico…") { confirmClear = true }
-                .alert("Limpar histórico?", isPresented: $confirmClear) {
-                    Button("Cancelar", role: .cancel) {}
-                    Button("Limpar", role: .destructive) { transfer.history = [] }
-                } message: { Text("Os arquivos continuarão no Mac.") }
+            Button(tr("Limpar histórico…")) { confirmClear = true }
+                .alert(tr("Limpar histórico?"), isPresented: $confirmClear) {
+                    Button(tr("Cancelar"), role: .cancel) {}
+                    Button(tr("Limpar"), role: .destructive) { transfer.history = [] }
+                } message: { Text(tr("Os arquivos continuarão no Mac.")) }
         }
     }
 }
@@ -329,9 +361,9 @@ struct DownloadButton: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var title: String {
-        if !transfer.running { return "Baixar" }
-        guard let value = transfer.fraction else { return "Preparando…" }
-        return value >= 1 ? "Finalizando…" : "\(Int(value * 100))%"
+        if !transfer.running { return tr("Baixar") }
+        guard let value = transfer.fraction else { return tr("Preparando…") }
+        return value >= 1 ? tr("Finalizando…") : "\(Int(value * 100))%"
     }
 
     @ViewBuilder private var glass: some View {
@@ -371,7 +403,7 @@ struct DownloadButton: View {
             if transfer.running {
                 Button { transfer.cancel() } label: {
                     Image(systemName: "xmark").frame(width: 28, height: 28)
-                }.buttonBorderShape(.circle).help("Cancelar").keyboardShortcut(.cancelAction)
+                }.buttonBorderShape(.circle).help(tr("Cancelar")).keyboardShortcut(.cancelAction)
                     .transition(.scale.combined(with: .opacity))
             }
         }.animation(reduceMotion ? nil : .spring(duration: 0.42), value: transfer.running)
@@ -385,5 +417,22 @@ private extension View {
         } else {
             self.buttonStyle(.bordered)
         }
+    }
+}
+
+struct LanguageSettings: View {
+    @AppStorage("appLanguage") private var language = "system"
+
+    var body: some View {
+        Form {
+            Picker(tr("Idioma"), selection:$language) {
+                Text(tr("Usar o idioma do Mac")).tag("system")
+                Divider()
+                Text(verbatim:"Português").tag("pt")
+                Text(verbatim:"English").tag("en")
+                Text(verbatim:"Español").tag("es")
+            }
+        }.formStyle(.grouped).frame(width:400,height:105)
+            .navigationTitle(tr("Configurações"))
     }
 }

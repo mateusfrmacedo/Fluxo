@@ -2,7 +2,8 @@
 set -eu
 cd "$(dirname "$0")"
 mkdir -p build
-sed '/^@MainActor/,$d' Preview.swift > build/PreviewTest.swift
+cat Language.swift >build/PreviewTest.swift
+sed '/^@MainActor/,$d' Preview.swift >>build/PreviewTest.swift
 cat >>build/PreviewTest.swift <<'SWIFT'
 let sample = """
 {"title":"Teste","duration":3661,"formats":[

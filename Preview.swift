@@ -18,8 +18,8 @@ struct MediaInfo: Decodable {
     let formats: [Stream]?
     let is_live: Bool?
     var time: String {
-        if is_live == true { return "Ao vivo" }
-        guard let duration, duration >= 0, duration < 1e10 else { return "Duração indisponível" }
+        if is_live == true { return tr("Ao vivo") }
+        guard let duration, duration >= 0, duration < 1e10 else { return tr("Duração indisponível") }
         let t = Int(duration.rounded())
         return t >= 3600 ? String(format:"%d:%02d:%02d", t/3600,t/60%60,t%60) : String(format:"%d:%02d",t/60,t%60)
     }
@@ -130,14 +130,14 @@ struct MediaCard: View {
             }.frame(width:136,height:78).clipShape(RoundedRectangle(cornerRadius:12))
             VStack(alignment:.leading,spacing:5) {
                 if options.playlist {
-                    Text("Primeiro item da playlist").font(.caption).foregroundStyle(.secondary)
+                    Text(tr("Primeiro item da playlist")).font(.caption).foregroundStyle(.secondary)
                 }
                 Text(info.title).font(.headline).lineLimit(2).help(info.title)
                 HStack(spacing:8) {
                     Label(info.time,systemImage:"clock")
                     let size = options.audio ? info.audioSize(options.audioFormat) : info.estimate(height:options.height,format:options.videoFormat)
-                    Text(size ?? "Tamanho indisponível")
-                        .help("Estimativa por item. A conversão pode alterar o tamanho final.")
+                    Text(size ?? tr("Tamanho indisponível"))
+                        .help(tr("Estimativa por item. A conversão pode alterar o tamanho final."))
                 }.font(.callout).foregroundStyle(.secondary)
             }
             Spacer(minLength:0)

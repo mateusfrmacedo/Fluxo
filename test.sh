@@ -7,7 +7,7 @@ ffmpeg -loglevel error -y -f lavfi -i testsrc2=s=320x180 -f lavfi -i sine -t 2 -
 python3 -m http.server 18758 --bind 127.0.0.1 --directory build/test &
 server=$!
 trap 'kill "$server"' EXIT
-echo 'import Foundation' > build/Test.swift
+cat Language.swift > build/Test.swift
 sed -n '/^struct Options {/,/^}/p' Fluxo.swift >>build/Test.swift
 cat >>build/Test.swift <<'SWIFT'
 let bin = CommandLine.arguments[1]

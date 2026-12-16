@@ -17,6 +17,7 @@ for n in 16 32 128 256 512; do
   sips -z "$((2*n))" "$((2*n))" build/icon.png --out "build/Icon.iconset/icon_${n}x$n@2x.png" >/dev/null
 done
 iconutil -c icns build/Icon.iconset -o "$dir/Resources/Icon.icns"
+cp -R Languages/*.lproj "$dir/Resources/"
 cp -R Notices "$dir/Resources/"
 cp build/yt-dlp_macos "$dir/Helpers/yt-dlp"
 unzip -oq build/ffmpeg-9.0.1-ntr2-macos-arm64.zip -d build/media
@@ -27,18 +28,19 @@ chmod +x "$dir"/Helpers/*
 for f in "$dir"/Helpers/*; do codesign --verify "$f" 2>/dev/null || codesign -fs - "$f"; done
 cat > "$dir/Info.plist" <<PLIST
 <plist version="1.0"><dict>
+<key>CFBundleDevelopmentRegion</key><string>pt</string>
 <key>CFBundleIdentifier</key><string>com.mateusfrmacedo.Fluxo</string>
 <key>CFBundleExecutable</key><string>Fluxo</string>
 <key>CFBundleName</key><string>Fluxo</string>
 <key>CFBundleIconFile</key><string>Icon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.3.4</string>
-<key>CFBundleVersion</key><string>8</string>
+<key>CFBundleShortVersionString</key><string>1.4.0</string>
+<key>CFBundleVersion</key><string>9</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST
-swiftc -O -parse-as-library -target arm64-apple-macos14.0 Fluxo.swift Preview.swift -o "$dir/MacOS/Fluxo"
+swiftc -O -parse-as-library -target arm64-apple-macos14.0 Fluxo.swift Preview.swift Failure.swift Language.swift -o "$dir/MacOS/Fluxo"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
 python3 -m venv build/env

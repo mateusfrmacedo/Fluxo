@@ -50,44 +50,139 @@ func star(_ x:CGFloat,_ y:CGFloat,_ r:CGFloat) {
         path.stroke()
     }
 }
-// Walnut cabinet and recessed picture tube.
-_ = panel(80,92,864,852,187,[0xab6b42,0x81432a,0x62341f])
-for i in 0..<160 {
+// Walnut veneer with long pores following the grain.
+let face = panel(81,93,862,849,186,[0xad7049,0x85462b,0x66351f])
+NSGraphicsContext.saveGraphicsState()
+face.addClip()
+var seed: UInt64 = 731
+func randomUnit() -> CGFloat {
+    seed = seed &* 6364136223846793005 &+ 1
+    return CGFloat(seed >> 40)/16777216
+}
+for i in 0..<1800 {
     let grain = NSBezierPath()
-    let y = CGFloat(i)*5.4+83
-    grain.move(to:.init(x:70,y:y))
-    grain.curve(to:.init(x:960,y:y+8),controlPoint1:.init(x:440,y:y+15*sin(y/36)),controlPoint2:.init(x:630,y:y-22*cos(y/53)))
-    color(i%2 == 0 ? 0x391604 : 0xffcd88).withAlphaComponent(0.09).setStroke()
-    grain.lineWidth = CGFloat(1+i%3)
+    let base = randomUnit()*910+60
+    let start = randomUnit()*1200-300
+    let phase = randomUnit()*0.5
+    for j in 0...50 {
+        let x = start+CGFloat(j)*9
+        let d = (x-508)/140
+        let y = base+6*sin(x/117+base/39)+3*cos(x/58+base/31+phase)+15*exp(-d*d)*sin(base/19)
+        if j == 0 { grain.move(to:.init(x:x,y:y)) } else { grain.line(to:.init(x:x,y:y)) }
+    }
+    color(i%3 == 0 ? 0xffcb7d : 0x210906).withAlphaComponent(randomUnit()*0.14).setStroke()
+    grain.lineWidth = randomUnit()*2.4+0.3
     grain.stroke()
 }
-_ = panel(119,169,620,693,120,[0x421d12,0xe6ae76])
-_ = panel(128,180,602,670,113,[0x242023,0x514845,0x221f22])
-let tube = NSBezierPath(roundedRect:.init(x:158,y:213,width:542,height:606),xRadius:133,yRadius:138)
+glow(300,960,510,0xffcc86,0.28)
+glow(904,122,470,0x1d0902,0.44)
+face.lineWidth=14
+NSColor.black.withAlphaComponent(0.18).setStroke()
+face.stroke()
+NSGraphicsContext.restoreGraphicsState()
+let brass = [0xffedc9,0x997455,0x47322b,0xa98a64,0xffdea0]
+NSGraphicsContext.saveGraphicsState()
+let screenScale = NSAffineTransform()
+screenScale.translateX(by:446,yBy:514)
+screenScale.scaleX(by:1.18,yBy:1.21)
+screenScale.translateX(by:-426,yBy:-516)
+screenScale.concat()
+_ = panel(132,193,586,648,132,[0x371609,0x24170d,0xc08551])
+_ = panel(135,199,580,638,130,brass)
+_ = panel(140,204,570,628,125,[0x191616,0x302926,0x665950])
+_ = panel(145,208,561,619,130,[0x060609,0x171618,0x423a37])
+let tube = NSBezierPath()
+tube.move(to:.init(x:427,y:817))
+tube.curve(to:.init(x:697,y:516),controlPoint1:.init(x:671,y:817),controlPoint2:.init(x:697,y:785))
+tube.curve(to:.init(x:427,y:217),controlPoint1:.init(x:697,y:254),controlPoint2:.init(x:670,y:217))
+tube.curve(to:.init(x:155,y:516),controlPoint1:.init(x:176,y:217),controlPoint2:.init(x:155,y:252))
+tube.curve(to:.init(x:427,y:817),controlPoint1:.init(x:155,y:780),controlPoint2:.init(x:181,y:817))
+tube.close()
+tube.lineWidth=16
+color(0x0d0e11).setStroke()
+tube.stroke()
 NSGraphicsContext.saveGraphicsState()
 tube.addClip()
-let bars = [0xeeeeeb,0xffdb29,0x24dddf,0x4bd36b,0xe552c7,0xfa4843,0x395ee6]
-for (i,tint) in bars.enumerated() {
-    color(tint).setFill()
-    NSRect(x:158+CGFloat(i)*78,y:213,width:79,height:606).fill()
+let bars = [0xfff9e9,0xffdb32,0x2aeeee,0x4bde77,0xed49c7,0xfd4643,0x416eff]
+// Draw adjacent bars from the right so their shared edges follow the glass.
+for i in (0..<7).reversed() {
+    let x = CGFloat(i+1)*78+154
+    let strip = NSBezierPath()
+    strip.move(to:.init(x:150,y:208))
+    strip.line(to:.init(x:x,y:208))
+    let bow = (x-426)*0.11
+    strip.curve(to:.init(x:x,y:830),controlPoint1:.init(x:x+bow,y:400),controlPoint2:.init(x:x+bow,y:635))
+    strip.line(to:.init(x:150,y:830))
+    color(bars[i]).setFill()
+    strip.fill()
 }
-NSGradient(colors:[NSColor.black.withAlphaComponent(0.42),.clear,NSColor.black.withAlphaComponent(0.46)])!.draw(in:tube,angle:-90)
-for y in stride(from:213,to:820,by:12) {
-    NSColor.black.withAlphaComponent(0.15).setFill()
-    NSRect(x:158,y:y,width:542,height:4).fill()
+for y in stride(from:208,to:832,by:8) {
+    NSColor.black.withAlphaComponent(0.18).setFill()
+    NSRect(x:150,y:y,width:560,height:2).fill()
 }
-let shine = NSBezierPath(ovalIn:.init(x:110,y:635,width:650,height:265))
-NSGradient(colors:[NSColor.white.withAlphaComponent(0.55),NSColor.white.withAlphaComponent(0.03)])!.draw(in:shine,angle:-90)
+for x in stride(from:150,to:710,by:5) {
+    NSColor.black.withAlphaComponent(0.1).setFill()
+    NSRect(x:x,y:200,width:1,height:640).fill()
+}
+for angle: CGFloat in [0,90] {
+    let dark = color(0x081126)
+    NSGradient(colors:[dark.withAlphaComponent(0.78),dark.withAlphaComponent(0.06),.clear,dark.withAlphaComponent(0.06),dark.withAlphaComponent(0.82)])!.draw(in:tube,angle:angle)
+}
+let reflection = NSBezierPath(ovalIn:.init(x:56,y:643,width:671,height:322))
+NSGradient(colors:[NSColor.white.withAlphaComponent(0.48),NSColor.white.withAlphaComponent(0.04)])!.draw(in:reflection,angle:-60)
+tube.lineWidth=23
+NSColor.black.withAlphaComponent(0.25).setStroke()
+tube.stroke()
+tube.lineWidth=6
+NSColor.white.withAlphaComponent(0.25).setStroke()
+tube.stroke()
 NSGraphicsContext.restoreGraphicsState()
-for y: CGFloat in [731,549] {
-    _ = panel(751,y-80,160,160,80,[0x33170f,0xd29e72])
-    _ = panel(758,y-72,146,146,73,[0xffe3b2,0x92715b,0xecc998])
-    _ = panel(769,y-62,124,124,62,[0x4c433e,0x18151a])
-    _ = panel(823,y-4,16,54,8,[0xffffff,0xffdaab])
+
+NSGraphicsContext.restoreGraphicsState()
+
+// Bakelite control panel, graduated dials and slotted speaker.
+NSGraphicsContext.saveGraphicsState()
+let controls = NSAffineTransform()
+controls.translateX(by:860,yBy:516)
+controls.scaleX(by:0.79,yBy:0.79)
+controls.translateX(by:-831,yBy:-516)
+controls.concat()
+_ = panel(749,201,164,632,62,[0x321d14,0xb78457])
+_ = panel(754,209,154,617,57,[0x40342e,0x1d1818,0x312621])
+for y: CGFloat in [727,541] {
+    for i in -10...10 {
+        let a = CGFloat(i)*0.25
+        let mark = NSBezierPath()
+        let r: CGFloat = i%2 == 0 ? 61 : 65
+        mark.move(to:.init(x:831+sin(a)*r,y:y+cos(a)*r))
+        mark.line(to:.init(x:831+sin(a)*71,y:y+cos(a)*71))
+        mark.lineWidth = 3
+        color(0xe6c490).setStroke()
+        mark.stroke()
+    }
+    shadow(9,-7,.black) {
+        _ = panel(774,y-57,114,114,57,brass)
+    }
+    _ = panel(782,y-49,98,98,49,[0x554e49,0x1a1919,0x373231])
+    NSGraphicsContext.saveGraphicsState()
+    let turn = NSAffineTransform()
+    turn.translateX(by:831,yBy:y)
+    turn.rotate(byDegrees:y > 600 ? -32 : 48)
+    turn.concat()
+    let grip = NSBezierPath(roundedRect:NSRect(x:-15,y:-45,width:30,height:90),xRadius:9,yRadius:9)
+    gradient([0x0a0909,0x897965,0x403833,0x100f0f]).draw(in:grip,angle:0)
+    _ = panel(-4,12,8,29,4,[0xfff9de,0xffdeab])
+    NSGraphicsContext.restoreGraphicsState()
 }
-for y in stride(from:243,to:437,by:28) {
-    _ = panel(768,CGFloat(y),126,15,7,[0x210e08,0x502513])
+for row in 0..<10 {
+    let y = CGFloat(278+row*17)
+    let w: CGFloat = row == 0 || row == 9 ? 98 : 114
+    _ = panel(831-w/2,y,w,12,6,[0x100c0b,0x090707,0x6b5746])
 }
+_ = panel(812,228,38,30,15,[0x161110,0x796551])
+glow(831,244,32,0xff2900,0.7)
+_ = panel(820,233,22,22,11,[0xffd18a,0xff2200,0x9d1000])
+NSGraphicsContext.restoreGraphicsState()
 glow(280,651,180,0xffb95e,0.86)
 glow(280,651,105,0xfff6b7,1)
 star(196,531,35)

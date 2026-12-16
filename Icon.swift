@@ -23,7 +23,7 @@ func shadow(_ blur: CGFloat,_ offset: CGFloat,_ tint: NSColor, draw: () -> Void)
 func gradient(_ colors:[Int]) -> NSGradient {
     NSGradient(colors:colors.map(color))!
 }
-let tile = panel(72,72,880,880,195,[0x1247c3,0x00bdfa,0x491bd2])
+let tile = panel(72,72,880,880,195,[0xcb9368,0x733d24,0x37190f])
 NSGraphicsContext.saveGraphicsState()
 tile.addClip()
 func glow(_ x:CGFloat,_ y:CGFloat,_ r:CGFloat,_ tint:Int,_ alpha:CGFloat) {
@@ -31,30 +31,6 @@ func glow(_ x:CGFloat,_ y:CGFloat,_ r:CGFloat,_ tint:Int,_ alpha:CGFloat) {
     NSGradient(colors:[c.withAlphaComponent(alpha),c.withAlphaComponent(0)])!.draw(
         fromCenter:.init(x:x,y:y),radius:0,toCenter:.init(x:x,y:y),radius:r,options:[])
 }
-glow(130,920,730,0x070e4f,1)
-glow(860,940,580,0x21ecff,0.85)
-glow(760,340,540,0x2752ff,1)
-
-func wave(_ x:CGFloat, _ y:CGFloat, _ c1:NSPoint,_ c2:NSPoint,_ end:NSPoint,_ colors:[Int],_ angle:CGFloat) {
-    let path = NSBezierPath()
-    path.move(to:.init(x:x,y:y))
-    path.curve(to:end,controlPoint1:c1,controlPoint2:c2)
-    path.line(to:.init(x:end.x,y:0))
-    path.line(to:.init(x:x,y:0))
-    path.close()
-    gradient(colors).draw(in:path,angle:angle)
-    NSColor.white.withAlphaComponent(0.32).setStroke()
-    path.lineWidth=4
-    path.stroke()
-}
-wave(0,230,.init(x:520,y:220),.init(x:770,y:600),.init(x:1040,y:610),[0x81ffff,0x119aff,0x3720da],-75)
-wave(0,580,.init(x:320,y:670),.init(x:568,y:165),.init(x:1030,y:270),[0xffaffc,0xb952ff,0x6827e6,0x3212ad],-52)
-wave(0,398,.init(x:355,y:120),.init(x:710,y:480),.init(x:1040,y:440),[0x57dfff,0x3e52ff,0x190888],-86)
-wave(0,320,.init(x:356,y:398),.init(x:425,y:28),.init(x:1030,y:140),[0x9178ff,0x4c1ae4,0x180867],-60)
-
-glow(240,681,350,0xff7cd9,0.75)
-glow(240,681,246,0xffbc62,0.86)
-glow(240,681,147,0xfff6b7,1)
 func star(_ x:CGFloat,_ y:CGFloat,_ r:CGFloat) {
     shadow(r*0.42,0,.white) {
         let path = NSBezierPath()
@@ -74,61 +50,54 @@ func star(_ x:CGFloat,_ y:CGFloat,_ r:CGFloat) {
         path.stroke()
     }
 }
-// Chrome rabbit ears and a warm enamel cabinet.
-func aerial(_ x: CGFloat, _ y: CGFloat) {
-    let wire = NSBezierPath()
-    wire.move(to: .init(x:626,y:680))
-    wire.line(to: .init(x:x,y:y))
-    wire.lineCapStyle = .round
-    wire.lineWidth = 20
-    color(0x232350).setStroke()
-    wire.stroke()
-    wire.lineWidth = 9
-    color(0xedf7ff).setStroke()
-    wire.stroke()
-    _ = panel(x-15,y-15,30,30,15,[0xffffff,0x8790aa])
+// Walnut cabinet and recessed picture tube.
+_ = panel(80,92,864,852,187,[0xab6b42,0x81432a,0x62341f])
+for i in 0..<160 {
+    let grain = NSBezierPath()
+    let y = CGFloat(i)*5.4+83
+    grain.move(to:.init(x:70,y:y))
+    grain.curve(to:.init(x:960,y:y+8),controlPoint1:.init(x:440,y:y+15*sin(y/36)),controlPoint2:.init(x:630,y:y-22*cos(y/53)))
+    color(i%2 == 0 ? 0x391604 : 0xffcd88).withAlphaComponent(0.09).setStroke()
+    grain.lineWidth = CGFloat(1+i%3)
+    grain.stroke()
 }
-aerial(498,838)
-aerial(769,857)
-_ = panel(559,643,135,81,40,[0x51516d,0x12112b])
-for x: CGFloat in [420,765] {
-    _ = panel(x,273,72,94,24,[0x130e28,0x38233d])
-}
-shadow(32,-20,color(0x110945).withAlphaComponent(0.65)) {
-    _ = panel(333,313,553,383,67,[0xffefd1,0xe58b51,0x8f4228])
-}
-_ = panel(338,331,543,358,62,[0xffebc9,0xffbe80,0xf79a58])
-_ = panel(357,352,400,318,66,[0x743e37,0xffddac])
-_ = panel(364,362,386,300,60,[0x272032,0x181734,0x454159])
-let tube = NSBezierPath(roundedRect:.init(x:382,y:380,width:350,height:264),xRadius:86,yRadius:74)
-gradient([0x102866,0x1375ca,0x1acbfa,0x164196]).draw(in:tube,angle:-90)
+_ = panel(119,169,620,693,120,[0x421d12,0xe6ae76])
+_ = panel(128,180,602,670,113,[0x242023,0x514845,0x221f22])
+let tube = NSBezierPath(roundedRect:.init(x:158,y:213,width:542,height:606),xRadius:133,yRadius:138)
 NSGraphicsContext.saveGraphicsState()
 tube.addClip()
-glow(552,513,182,0x83ffff,0.85)
-for y in stride(from:384,to:644,by:11) {
-    NSColor.white.withAlphaComponent(0.12).setFill()
-    NSRect(x:380,y:y,width:357,height:3).fill()
+let bars = [0xeeeeeb,0xffdb29,0x24dddf,0x4bd36b,0xe552c7,0xfa4843,0x395ee6]
+for (i,tint) in bars.enumerated() {
+    color(tint).setFill()
+    NSRect(x:158+CGFloat(i)*78,y:213,width:79,height:606).fill()
 }
-let shine = NSBezierPath(ovalIn:.init(x:348,y:548,width:397,height:160))
-NSGradient(colors:[NSColor.white.withAlphaComponent(0.45),NSColor.white.withAlphaComponent(0.03)])!.draw(in:shine,angle:-90)
+NSGradient(colors:[NSColor.black.withAlphaComponent(0.42),.clear,NSColor.black.withAlphaComponent(0.46)])!.draw(in:tube,angle:-90)
+for y in stride(from:213,to:820,by:12) {
+    NSColor.black.withAlphaComponent(0.15).setFill()
+    NSRect(x:158,y:y,width:542,height:4).fill()
+}
+let shine = NSBezierPath(ovalIn:.init(x:110,y:635,width:650,height:265))
+NSGradient(colors:[NSColor.white.withAlphaComponent(0.55),NSColor.white.withAlphaComponent(0.03)])!.draw(in:shine,angle:-90)
 NSGraphicsContext.restoreGraphicsState()
-for y: CGFloat in [603,510] {
-    _ = panel(770,y-41,82,82,41,[0x723322,0xffedb5])
-    _ = panel(776,y-34,70,70,35,[0x574652,0x211d30])
-    _ = panel(806,y-3,10,30,5,[0xffffff,0xffddaa])
+for y: CGFloat in [731,549] {
+    _ = panel(751,y-80,160,160,80,[0x33170f,0xd29e72])
+    _ = panel(758,y-72,146,146,73,[0xffe3b2,0x92715b,0xecc998])
+    _ = panel(769,y-62,124,124,62,[0x4c433e,0x18151a])
+    _ = panel(823,y-4,16,54,8,[0xffffff,0xffdaab])
 }
-for y in stride(from:374,to:456,by:18) {
-    _ = panel(779,CGFloat(y),65,9,4,[0x612c28,0xaf5a37])
+for y in stride(from:243,to:437,by:28) {
+    _ = panel(768,CGFloat(y),126,15,7,[0x210e08,0x502513])
 }
-star(148,535,30)
-star(363,806,60)
-star(202,430,20)
-star(175,795,22)
+glow(280,651,180,0xffb95e,0.86)
+glow(280,651,105,0xfff6b7,1)
+star(196,531,35)
+star(401,732,55)
+star(257,757,23)
 
 // Local y runs along the wand, toward its luminous cap.
 let transform = NSAffineTransform()
-transform.translateX(by:239,yBy:672)
-transform.rotate(byDegrees:29)
+transform.translateX(by:282,yBy:638)
+transform.rotate(byDegrees:33)
 transform.concat()
 let handle = NSBezierPath(roundedRect:NSRect(x:-83,y:-1010,width:166,height:1044),xRadius:79,yRadius:35)
 shadow(30,-16,color(0x08002d).withAlphaComponent(0.7)) {

@@ -32,13 +32,13 @@ cat > "$dir/Info.plist" <<PLIST
 <key>CFBundleName</key><string>Fluxo</string>
 <key>CFBundleIconFile</key><string>Icon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.2.0</string>
-<key>CFBundleVersion</key><string>3</string>
+<key>CFBundleShortVersionString</key><string>1.3.0</string>
+<key>CFBundleVersion</key><string>4</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST
-swiftc -O -parse-as-library -target arm64-apple-macos14.0 Fluxo.swift -o "$dir/MacOS/Fluxo"
+swiftc -O -parse-as-library -target arm64-apple-macos14.0 Fluxo.swift Preview.swift -o "$dir/MacOS/Fluxo"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
 python3 -m venv build/env

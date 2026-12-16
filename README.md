@@ -15,7 +15,8 @@ Abra o DMG e arraste Fluxo para Aplicativos. O pacote inclui as ferramentas de d
 ## Usar
 
 1. Cole um link HTTP ou HTTPS de um site [compatível com yt-dlp](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md).
-2. Escolha vídeo (MP4, MOV, MKV, WebM, AVI) ou só áudio (MP3, M4A, WAV, FLAC, Opus). A resolução máxima limita a altura quando informada pelo site. A opção padrão escolhe a melhor disponível.
+   O Fluxo consulta o site automaticamente e mostra miniatura, título, duração e tamanho estimado quando disponíveis. Em playlists, a prévia corresponde ao primeiro item. Use **Pular** para continuar sem esperar a consulta.
+2. Clique ou arraste o seletor entre **Vídeo** e **Áudio**. O mesmo gesto alterna entre **Novo download** e **Histórico**. O menu de resolução mostra as alturas disponíveis e suas estimativas. Os tamanhos são aproximados, pois dependem das faixas de origem e da conversão. Escolha vídeo (MP4, MOV, MKV, WebM, AVI) ou só áudio (MP3, M4A, WAV, FLAC, Opus). A resolução máxima limita a altura quando informada pelo site. A opção padrão escolhe a melhor disponível.
 3. Ao colar um link do YouTube com o parâmetro `list`, o Fluxo seleciona **Playlist inteira** automaticamente. Se preferir, escolha **Só um vídeo**. O Fluxo cria uma subpasta e numera os itens. Com **Só um vídeo**, um link exclusivo de playlist baixa só o primeiro item.
 4. Selecione a pasta e clique em **Baixar**. O botão mostra o progresso da transferência atual e pode reiniciar a cada faixa ou item. O efeito Liquid Glass nativo funciona no macOS 26 ou posterior. Versões anteriores usam transparência.
 5. Abra **Histórico** para localizar downloads no Finder. O app guarda localmente a data e o caminho do último download de cada arquivo desde a versão 1.1. Remover entradas ou limpar a lista preserva os arquivos.
@@ -24,7 +25,7 @@ Use apenas conteúdo que você tem autorização para baixar. O suporte varia co
 
 ## Compilar e testar
 
-No Mac Apple Silicon com Python 3, Xcode e GitHub CLI autenticado, execute `./build.sh`. O script verifica os hashes das dependências, compila o app e gera `build/Fluxo.dmg`. Para testar, execute `./test.sh` com Python 3 e FFmpeg no PATH. O teste gera um vídeo sintético, serve o arquivo em localhost e verifica as faixas dos dez formatos com o ffprobe incluído.
+No Mac Apple Silicon com Python 3, Xcode e GitHub CLI autenticado, execute `./build.sh`. O script verifica os hashes das dependências, compila o app e gera `build/Fluxo.dmg`. Para testar, execute `./test.sh` com Python 3 e FFmpeg no PATH. Execute também `./test-preview.sh` para validar a leitura de metadados e o cálculo das estimativas. O teste de download gera um vídeo sintético, serve o arquivo em localhost e verifica as faixas dos dez formatos com o ffprobe incluído.
 
 ## Componentes
 

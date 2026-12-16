@@ -163,6 +163,7 @@ final class Transfer: ObservableObject {
 
 struct ContentView: View {
     @State private var options = Options()
+    @StateObject private var preview = PreviewLoader()
     @StateObject private var transfer = Transfer()
     @State private var showingHistory = false
     @State private var confirmClear = false
@@ -170,7 +171,7 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 20) {
-            GlassChoice(value: $showingHistory, first: "Novo download", second: "Histórico", firstIcon: "arrow.down.circle", secondIcon: "clock")
+            SlidingChoice(value: $showingHistory, name: "Aba", first: "Novo download", second: "Histórico", firstIcon: "arrow.down.circle", secondIcon: "clock")
             if showingHistory {
                 historyPane
             } else {
@@ -178,7 +179,12 @@ struct ContentView: View {
             }
         }.padding(26).frame(width: 510).background(Color(nsColor: .windowBackgroundColor))
             .glassControls()
-            .onDisappear { transfer.cancel() }
+            .onChange(of: options.address + (options.playlist ? "#playlist" : "#single")) {
+                options.height = 0
+                transfer.message = ""
+                preview.load(options)
+            }
+            .onDisappear { preview.stop(); transfer.cancel() }
     }
 
     private var downloadPane: some View {
@@ -198,7 +204,23 @@ struct ContentView: View {
                     }
                 }.padding(10).background(.background, in: RoundedRectangle(cornerRadius: 12))
                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(editing ? Color.accentColor : Color.secondary.opacity(0.25)))
-                GlassChoice(value: $options.audio, first: "Vídeo", second: "Áudio", firstIcon: "video", secondIcon: "waveform")
+                if let info = preview.info {
+                    MediaCard(info:info,options:options)
+                } else if preview.loading {
+                    HStack {
+                        ProgressView().controlSize(.small)
+                        Text("Buscando prévia e resoluções…").foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Pular") { preview.stop() }
+                    }
+                } else if preview.failed {
+                    HStack {
+                        Text("Prévia indisponível. Você ainda pode baixar.").foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Tentar de novo") { preview.load(options) }
+                    }
+                }
+                SlidingChoice(value: $options.audio, name: "Conteúdo", first: "Vídeo", second: "Áudio", firstIcon: "video", secondIcon: "waveform")
                 VStack(spacing: 12) {
                     HStack {
                         Label("Formato", systemImage: "doc").frame(maxWidth: .infinity, alignment: .leading)
@@ -209,12 +231,15 @@ struct ContentView: View {
                     if !options.audio {
                         Divider()
                         HStack {
-                            Label("Resolução máxima", systemImage: "display")
+                            Label("Resolução máxima", systemImage: "display").fixedSize()
                             Spacer()
                             Picker("Resolução", selection: $options.height) {
-                                Text("Melhor disponível").tag(0)
-                                ForEach([2160,1440,1080,720,480,360], id: \.self) { Text(String($0) + "p").tag($0) }
-                            }.labelsHidden().frame(width: 165, alignment: .trailing)
+                                Text(preview.info?.heights.first.map { "Melhor · " + String($0) + "p" } ?? "Melhor disponível").tag(0)
+                                ForEach(preview.info?.heights ?? [2160,1440,1080,720,480,360], id: \.self) { height in
+                                    let size = preview.info?.estimate(height:height,format:options.videoFormat)
+                                    Text(String(height) + "p" + (size.map { "  ·  " + $0 } ?? "")).tag(height)
+                                }
+                            }.labelsHidden().fixedSize().disabled(preview.loading)
                         }
                     }
                     Divider()
@@ -252,7 +277,7 @@ struct ContentView: View {
                     }
                 }
             }
-            DownloadButton(options: options, transfer: transfer)
+            DownloadButton(options: options, transfer: transfer).disabled(preview.loading)
         }
     }
 
@@ -359,36 +384,6 @@ private extension View {
             self.buttonStyle(.glass)
         } else {
             self.buttonStyle(.bordered)
-        }
-    }
-}
-
-struct GlassChoice: View {
-    @Binding var value: Bool
-    let first: String
-    let second: String
-    let firstIcon: String
-    let secondIcon: String
-
-    var body: some View {
-        HStack(spacing: 8) {
-            choice(false)
-            choice(true)
-        }
-    }
-
-    @ViewBuilder private func choice(_ option: Bool) -> some View {
-        let button = Button { value = option } label: {
-            Label(option ? second : first, systemImage: option ? secondIcon : firstIcon)
-                .font(.system(size: 14, weight: .medium))
-                .frame(maxWidth: .infinity, minHeight: 28)
-        }.accessibilityAddTraits(value == option ? .isSelected : [])
-        if #available(macOS 26, *) {
-            if value == option { button.buttonStyle(.glassProminent).tint(.blue) }
-            else { button.buttonStyle(.glass) }
-        } else {
-            if value == option { button.buttonStyle(.borderedProminent) }
-            else { button.buttonStyle(.bordered) }
         }
     }
 }
